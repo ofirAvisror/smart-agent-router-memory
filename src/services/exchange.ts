@@ -1,8 +1,4 @@
-const exchangeRatesILS: Record<string, number> = {
-  USD: 3.75,
-  EUR: 4.08,
-  GBP: 4.76
-};
+const FRANKFURTER_LATEST_URL = "https://api.frankfurter.app/latest";
 
 const currencyNamesHeToCode: Record<string, string> = {
   "דולר": "USD",
@@ -16,10 +12,16 @@ const currencyNamesHeToCode: Record<string, string> = {
   "ש\"ח": "ILS",
 };
 
+export interface ExchangeSnapshot {
+  fromCurrencyCode: string;
+  toCurrencyCode: string;
+  rate: number;
+}
+
 function normalizeCurrency(value?: string): string {
   const normalized = value?.trim().toUpperCase();
   if (!normalized) return "";
-  if (exchangeRatesILS[normalized] || normalized === "ILS") return normalized;
+  if (/^[A-Z]{3}$/.test(normalized)) return normalized;
   return currencyNamesHeToCode[value?.trim() ?? ""] ?? normalized;
 }
 
@@ -27,28 +29,62 @@ function formatRate(rate: number): string {
   return rate.toFixed(4).replace(/\.?0+$/, "");
 }
 
-export function getExchangeRate(fromCurrencyCode: string, toCurrencyCode?: string): string {
+export async function getExchangeRateSnapshot(
+  fromCurrencyCode: string,
+  toCurrencyCode?: string
+): Promise<ExchangeSnapshot> {
   const from = normalizeCurrency(fromCurrencyCode);
   const to = normalizeCurrency(toCurrencyCode) || "ILS";
 
   if (!from) {
-    return "לא התקבל קוד מטבע תקין.";
+    throw new Error("לא התקבל קוד מטבע תקין.");
   }
 
   if (from === to) {
-    return `שער ההמרה מ-${from} ל-${to} הוא 1.`;
+    return {
+      fromCurrencyCode: from,
+      toCurrencyCode: to,
+      rate: 1
+    };
   }
 
-  const fromToIls = from === "ILS" ? 1 : exchangeRatesILS[from];
-  const toToIls = to === "ILS" ? 1 : exchangeRatesILS[to];
-
-  if (!fromToIls) {
-    return `אין לי שער זמין עבור המטבע ${from}.`;
-  }
-  if (!toToIls) {
-    return `אין לי שער זמין עבור המטבע ${to}.`;
+  const url =
+    `${FRANKFURTER_LATEST_URL}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("נכשלתי בפנייה לשירות שערי חליפין חיצוני.");
   }
 
-  const rate = fromToIls / toToIls;
-  return `שער ההמרה מ-${from} ל-${to} הוא ${formatRate(rate)}.`;
+  const payload = (await response.json()) as {
+    rates?: Record<string, number>;
+    amount?: number;
+    base?: string;
+    date?: string;
+  };
+
+  const rate = payload.rates?.[to];
+  if (typeof rate !== "number" || Number.isNaN(rate)) {
+    throw new Error(`אין לי שער זמין עבור ${from} -> ${to}.`);
+  }
+
+  return {
+    fromCurrencyCode: from,
+    toCurrencyCode: to,
+    rate
+  };
+}
+
+export async function getExchangeRate(
+  fromCurrencyCode: string,
+  toCurrencyCode?: string
+): Promise<string> {
+  try {
+    const snapshot = await getExchangeRateSnapshot(fromCurrencyCode, toCurrencyCode);
+    return `שער ההמרה מ-${snapshot.fromCurrencyCode} ל-${snapshot.toCurrencyCode} הוא ${formatRate(snapshot.rate)}.`;
+  } catch (error) {
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return "אירעה שגיאה בלתי צפויה בשליפת שער חליפין.";
+  }
 }

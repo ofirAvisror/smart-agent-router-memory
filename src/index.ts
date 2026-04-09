@@ -44,7 +44,7 @@ while (true) {
   }
 
   const { answer, decision } = await routeRequest(trimmed, history);
-  console.log(`בוט (${decision.intent}): ${answer}`);
+  console.log(`בוט (${decision.primaryTool}/${decision.strategy}): ${answer}`);
 
   history.push({ role: "user", content: trimmed });
   history.push({ role: "assistant", content: answer });

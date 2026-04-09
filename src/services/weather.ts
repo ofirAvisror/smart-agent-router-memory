@@ -5,6 +5,12 @@ interface GeoResult {
   country?: string;
 }
 
+export interface WeatherSnapshot {
+  city: string;
+  temperatureC: number;
+  description: string;
+}
+
 function weatherCodeToText(code: number): string {
   const map: Record<number, string> = {
     0: "בהיר",
@@ -63,14 +69,14 @@ async function geocodeCity(city: string): Promise<GeoResult | null> {
   return json.results[0];
 }
 
-export async function getWeather(city: string): Promise<string> {
+export async function getWeatherSnapshot(city: string): Promise<WeatherSnapshot> {
   if (!city?.trim()) {
-    return "לא התקבלה עיר תקינה לשאילתת מזג אוויר.";
+    throw new Error("לא התקבלה עיר תקינה לשאילתת מזג אוויר.");
   }
 
   const geo = await geocodeCity(city.trim());
   if (!geo) {
-    return `לא מצאתי את העיר "${city}".`;
+    throw new Error(`לא מצאתי את העיר "${city}".`);
   }
 
   const weatherUrl =
@@ -93,9 +99,25 @@ export async function getWeather(city: string): Promise<string> {
 
   const current = weatherJson.current;
   if (!current) {
-    return "לא הצלחתי למשוך נתוני מזג אוויר עדכניים כרגע.";
+    throw new Error("לא הצלחתי למשוך נתוני מזג אוויר עדכניים כרגע.");
   }
 
   const description = weatherCodeToText(current.weather_code);
-  return `${geo.name}: ${current.temperature_2m} מעלות, ${description}.`;
+  return {
+    city: geo.name,
+    temperatureC: current.temperature_2m,
+    description
+  };
+}
+
+export async function getWeather(city: string): Promise<string> {
+  try {
+    const snapshot = await getWeatherSnapshot(city);
+    return `${snapshot.city}: ${snapshot.temperatureC} מעלות, ${snapshot.description}.`;
+  } catch (error) {
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return "אירעה שגיאה בלתי צפויה בשליפת מזג האוויר.";
+  }
 }

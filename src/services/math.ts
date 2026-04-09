@@ -18,20 +18,31 @@ function isSafeExpression(expression: string): boolean {
   return /^[0-9+\-*/().\s^%]+$/.test(expression);
 }
 
-export function calculateMath(expression: string): string {
+export function calculateMathValue(expression: string): number {
   if (!expression?.trim()) {
-    return "לא התקבל ביטוי מתמטי לחישוב.";
+    throw new Error("לא התקבל ביטוי מתמטי לחישוב.");
   }
 
   const normalized = normalizeExpression(expression);
   if (!isSafeExpression(normalized)) {
-    return "הביטוי מכיל תווים לא תקינים. ניתן להשתמש במספרים ובפעולות חשבון בלבד.";
+    throw new Error("הביטוי מכיל תווים לא תקינים. ניתן להשתמש במספרים ובפעולות חשבון בלבד.");
   }
 
+  const result = evaluate(normalized);
+  if (typeof result !== "number" || Number.isNaN(result)) {
+    throw new Error("לא הצלחתי לחשב את הביטוי. בדוק את תקינות הביטוי המתמטי.");
+  }
+  return result;
+}
+
+export function calculateMath(expression: string): string {
   try {
-    const result = evaluate(normalized);
+    const result = calculateMathValue(expression);
     return `תוצאת החישוב היא: ${result}`;
-  } catch {
+  } catch (error) {
+    if (error instanceof Error) {
+      return error.message;
+    }
     return "לא הצלחתי לחשב את הביטוי. בדוק את תקינות הביטוי המתמטי.";
   }
 }

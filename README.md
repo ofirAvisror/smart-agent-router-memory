@@ -1,9 +1,10 @@
 # Smart Agent Router
 
 CLI project built with Bun + TypeScript that includes:
-- Intent Classification + Router
+- Planner-based Router (tool orchestration)
 - 4 capabilities: `getWeather`, `calculateMath`, `getExchangeRate`, `generalChat`
 - Full persistence via `history.json` with `load/save/reset`
+- Multi-step execution for complex requests (multiple tool calls)
 
 ## System Requirements
 - pnpm (latest stable version)
@@ -25,8 +26,25 @@ CLI project built with Bun + TypeScript that includes:
 ## Persistence
 - `history.json` is stored at the project root.
 - Each interaction stores a pair: `user` + `assistant`.
+- History is injected into all LLM calls (planner and chat fallback).
 
 ## Technical Notes
 - `getWeather` uses Open-Meteo (geocoding + weather).
 - `calculateMath` uses `mathjs` deterministically.
-- `getExchangeRate` uses a static mapping.
+- `getExchangeRate` uses Frankfurter (external live exchange rates).
+- Router plan format supports one or more tool calls in order.
+
+## Required Assignment Scenarios
+Use these prompts to validate the submission:
+- Single tool calls:
+  - `כמה חם בתל אביב?`
+  - `כמה זה דולר בשקלים?`
+  - `כמה זה 150 ועוד 20?`
+- Multi-tool calls:
+  - `כמה Euro אפשר לקנות ב-100 דולר?`
+  - `פי כמה מזג האוויר חם בדובאי מאשר בשטוקהולם?`
+- General chat fallback:
+  - `תן לי רעיון לפרויקט קטן לסופ"ש`
+- Persistence checks:
+  - restart app and verify `ברוך שובך`
+  - run `/reset`, restart, verify fresh session
