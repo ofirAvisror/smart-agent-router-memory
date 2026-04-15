@@ -1,0 +1,62 @@
+Smart Agent Router - Execution Log
+
+Session #1
+----------
+Bot: Welcome back! Loaded your previous chat history.
+Commands:
+- /reset  : reset memory and delete history.json
+- /exit   : save and exit
+
+You: /reset
+Bot: Memory reset. Started a clean chat.
+
+You: what the weather in tel aviv
+Bot (getWeather/single): Tel Aviv: 33.1C, overcast.
+
+You: How much is one dollar in ILS?
+Bot (getExchangeRate/single): Exchange rate from USD to ILS: 3.0159.
+
+You: What is 150 plus 20?
+Bot (calculateMath/single): The result is: 170.
+
+You: How many euros can I buy with 100 dollars?
+Bot (getExchangeRate/multi): With 100 dollars, you can buy approximately 84.80 euros.
+
+You: How many times is Dubai warmer than Stockholm?
+Bot (getWeather/multi): Dubai is about 2.23 times warmer than Stockholm.
+
+You: Give me an idea for a small weekend project
+Bot (generalChat/single): Try creating a personalized weekend weather dashboard web app that displays current weather, exchange rates, and does simple calculations.
+
+You: /exit
+Bot: Goodbye! History was saved.
+
+Session #2 (After restart)
+--------------------------
+Bot: Welcome back! Loaded your previous chat history.
+Commands:
+- /reset  : reset memory and delete history.json
+- /exit   : save and exit
+
+You: Which city did I ask weather about earlier?
+Bot (generalChat/single): You asked about the weather in Tel Aviv earlier.
+
+You: How many dollars did I ask to convert to euros?
+Bot (generalChat/single): You asked to convert 100 dollars to euros.
+
+You: Which two cities did I compare in the weather ratio question?
+Bot (generalChat/single): You compared Dubai and Stockholm in the weather ratio question.
+
+You: /exit
+Bot: Goodbye! History was saved.
+
+Session #3 (Reset verification)
+-------------------------------
+Bot: Welcome back! Loaded your previous chat history.
+
+You: /reset
+Bot: Memory reset. Started a clean chat.
+
+Session #4 (After reset + restart)
+----------------------------------
+Bot: Welcome! Starting a new chat session.
