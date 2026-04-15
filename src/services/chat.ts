@@ -7,7 +7,7 @@ const client = new OpenAI({
 
 export async function generalChat(history: Message[], userInput: string): Promise<string> {
   if (!process.env.OPENAI_API_KEY) {
-    return "לא הוגדר OPENAI_API_KEY. עדכן קובץ .env ונסה שוב.";
+    return "OPENAI_API_KEY is not configured. Update your .env file and try again.";
   }
 
   const response = await client.responses.create({
@@ -16,12 +16,12 @@ export async function generalChat(history: Message[], userInput: string): Promis
       {
         role: "system",
         content:
-          "אתה עוזר חכם וצמוד הקשר. השב בקצרה ובעברית, והיעזר בכל ההיסטוריה כדי לשמור רצף שיחה."
+          "You are a context-aware assistant. Respond briefly in English and use full chat history to maintain continuity."
       },
       ...history.map((m) => ({ role: m.role, content: m.content })),
       { role: "user", content: userInput }
     ]
   });
 
-  return response.output_text?.trim() || "לא התקבלה תשובה מהמודל.";
+  return response.output_text?.trim() || "No response returned by the model.";
 }

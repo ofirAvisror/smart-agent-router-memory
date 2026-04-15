@@ -3,12 +3,10 @@ import { evaluate } from "mathjs";
 function normalizeExpression(input: string): string {
   return input
     .replace(/,/g, "")
-    .replace(/חלקי/g, "/")
-    .replace(/כפול/g, "*")
-    .replace(/פלוס/g, "+")
-    .replace(/מינוס/g, "-")
-    .replace(/ועוד/g, "+")
-    .replace(/פחות/g, "-")
+    .replace(/divided by/gi, "/")
+    .replace(/times/gi, "*")
+    .replace(/plus/gi, "+")
+    .replace(/minus/gi, "-")
     .replace(/÷/g, "/")
     .replace(/×/g, "*")
     .trim();
@@ -20,17 +18,17 @@ function isSafeExpression(expression: string): boolean {
 
 export function calculateMathValue(expression: string): number {
   if (!expression?.trim()) {
-    throw new Error("לא התקבל ביטוי מתמטי לחישוב.");
+    throw new Error("No math expression was provided.");
   }
 
   const normalized = normalizeExpression(expression);
   if (!isSafeExpression(normalized)) {
-    throw new Error("הביטוי מכיל תווים לא תקינים. ניתן להשתמש במספרים ובפעולות חשבון בלבד.");
+    throw new Error("Expression contains invalid characters. Use numbers and math operators only.");
   }
 
   const result = evaluate(normalized);
   if (typeof result !== "number" || Number.isNaN(result)) {
-    throw new Error("לא הצלחתי לחשב את הביטוי. בדוק את תקינות הביטוי המתמטי.");
+    throw new Error("Failed to evaluate the expression. Check the math syntax.");
   }
   return result;
 }
@@ -38,11 +36,11 @@ export function calculateMathValue(expression: string): number {
 export function calculateMath(expression: string): string {
   try {
     const result = calculateMathValue(expression);
-    return `תוצאת החישוב היא: ${result}`;
+    return `The result is: ${result}`;
   } catch (error) {
     if (error instanceof Error) {
       return error.message;
     }
-    return "לא הצלחתי לחשב את הביטוי. בדוק את תקינות הביטוי המתמטי.";
+    return "Failed to evaluate the expression. Check the math syntax.";
   }
 }

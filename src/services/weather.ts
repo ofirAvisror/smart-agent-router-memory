@@ -13,41 +13,41 @@ export interface WeatherSnapshot {
 
 function weatherCodeToText(code: number): string {
   const map: Record<number, string> = {
-    0: "בהיר",
-    1: "בהיר ברובו",
-    2: "מעונן חלקית",
-    3: "מעונן",
-    45: "ערפל",
-    48: "ערפל קפוא",
-    51: "טפטוף קל",
-    53: "טפטוף בינוני",
-    55: "טפטוף כבד",
-    56: "טפטוף קפוא קל",
-    57: "טפטוף קפוא כבד",
-    61: "גשם קל",
-    63: "גשם בינוני",
-    65: "גשם כבד",
-    66: "גשם קפוא קל",
-    67: "גשם קפוא כבד",
-    71: "שלג קל",
-    73: "שלג בינוני",
-    75: "שלג כבד",
-    77: "גרגרי שלג",
-    80: "ממטרים קלים",
-    81: "ממטרים בינוניים",
-    82: "ממטרים כבדים",
-    85: "ממטרי שלג קלים",
-    86: "ממטרי שלג כבדים",
-    95: "סופת רעמים",
-    96: "סופת רעמים עם ברד קל",
-    99: "סופת רעמים עם ברד כבד"
+    0: "clear sky",
+    1: "mostly clear",
+    2: "partly cloudy",
+    3: "overcast",
+    45: "fog",
+    48: "rime fog",
+    51: "light drizzle",
+    53: "moderate drizzle",
+    55: "dense drizzle",
+    56: "light freezing drizzle",
+    57: "dense freezing drizzle",
+    61: "light rain",
+    63: "moderate rain",
+    65: "heavy rain",
+    66: "light freezing rain",
+    67: "heavy freezing rain",
+    71: "light snow",
+    73: "moderate snow",
+    75: "heavy snow",
+    77: "snow grains",
+    80: "light rain showers",
+    81: "moderate rain showers",
+    82: "violent rain showers",
+    85: "light snow showers",
+    86: "heavy snow showers",
+    95: "thunderstorm",
+    96: "thunderstorm with light hail",
+    99: "thunderstorm with heavy hail"
   };
-  return map[code] ?? "מצב לא ידוע";
+  return map[code] ?? "unknown weather";
 }
 
 async function geocodeCity(city: string): Promise<GeoResult | null> {
   const url =
-    "https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name=" +
+    "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" +
     encodeURIComponent(city);
   const response = await fetch(url);
   if (!response.ok) {
@@ -71,12 +71,12 @@ async function geocodeCity(city: string): Promise<GeoResult | null> {
 
 export async function getWeatherSnapshot(city: string): Promise<WeatherSnapshot> {
   if (!city?.trim()) {
-    throw new Error("לא התקבלה עיר תקינה לשאילתת מזג אוויר.");
+    throw new Error("No valid city was provided for weather lookup.");
   }
 
   const geo = await geocodeCity(city.trim());
   if (!geo) {
-    throw new Error(`לא מצאתי את העיר "${city}".`);
+    throw new Error(`Could not find city "${city}".`);
   }
 
   const weatherUrl =
@@ -99,7 +99,7 @@ export async function getWeatherSnapshot(city: string): Promise<WeatherSnapshot>
 
   const current = weatherJson.current;
   if (!current) {
-    throw new Error("לא הצלחתי למשוך נתוני מזג אוויר עדכניים כרגע.");
+    throw new Error("Could not fetch current weather data right now.");
   }
 
   const description = weatherCodeToText(current.weather_code);
@@ -113,11 +113,11 @@ export async function getWeatherSnapshot(city: string): Promise<WeatherSnapshot>
 export async function getWeather(city: string): Promise<string> {
   try {
     const snapshot = await getWeatherSnapshot(city);
-    return `${snapshot.city}: ${snapshot.temperatureC} מעלות, ${snapshot.description}.`;
+    return `${snapshot.city}: ${snapshot.temperatureC}C, ${snapshot.description}.`;
   } catch (error) {
     if (error instanceof Error) {
       return error.message;
     }
-    return "אירעה שגיאה בלתי צפויה בשליפת מזג האוויר.";
+    return "Unexpected error while fetching weather.";
   }
 }

@@ -1,15 +1,14 @@
 const FRANKFURTER_LATEST_URL = "https://api.frankfurter.app/latest";
 
-const currencyNamesHeToCode: Record<string, string> = {
-  "דולר": "USD",
-  "דולר אמריקאי": "USD",
-  "יורו": "EUR",
-  "אירו": "EUR",
-  "פאונד": "GBP",
-  "ליש\"ט": "GBP",
-  "שקל": "ILS",
-  "שח": "ILS",
-  "ש\"ח": "ILS",
+const currencyNamesToCode: Record<string, string> = {
+  dollar: "USD",
+  "us dollar": "USD",
+  euro: "EUR",
+  pound: "GBP",
+  "british pound": "GBP",
+  shekel: "ILS",
+  ils: "ILS",
+  nis: "ILS"
 };
 
 export interface ExchangeSnapshot {
@@ -19,10 +18,11 @@ export interface ExchangeSnapshot {
 }
 
 function normalizeCurrency(value?: string): string {
-  const normalized = value?.trim().toUpperCase();
+  const raw = value?.trim() ?? "";
+  const normalized = raw.toUpperCase();
   if (!normalized) return "";
   if (/^[A-Z]{3}$/.test(normalized)) return normalized;
-  return currencyNamesHeToCode[value?.trim() ?? ""] ?? normalized;
+  return currencyNamesToCode[raw.toLowerCase()] ?? normalized;
 }
 
 function formatRate(rate: number): string {
@@ -37,7 +37,7 @@ export async function getExchangeRateSnapshot(
   const to = normalizeCurrency(toCurrencyCode) || "ILS";
 
   if (!from) {
-    throw new Error("לא התקבל קוד מטבע תקין.");
+    throw new Error("No valid currency code was provided.");
   }
 
   if (from === to) {
@@ -52,7 +52,7 @@ export async function getExchangeRateSnapshot(
     `${FRANKFURTER_LATEST_URL}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error("נכשלתי בפנייה לשירות שערי חליפין חיצוני.");
+    throw new Error("Failed to fetch data from external exchange-rate service.");
   }
 
   const payload = (await response.json()) as {
@@ -64,7 +64,7 @@ export async function getExchangeRateSnapshot(
 
   const rate = payload.rates?.[to];
   if (typeof rate !== "number" || Number.isNaN(rate)) {
-    throw new Error(`אין לי שער זמין עבור ${from} -> ${to}.`);
+    throw new Error(`No exchange rate available for ${from} -> ${to}.`);
   }
 
   return {
@@ -80,11 +80,11 @@ export async function getExchangeRate(
 ): Promise<string> {
   try {
     const snapshot = await getExchangeRateSnapshot(fromCurrencyCode, toCurrencyCode);
-    return `שער ההמרה מ-${snapshot.fromCurrencyCode} ל-${snapshot.toCurrencyCode} הוא ${formatRate(snapshot.rate)}.`;
+    return `Exchange rate from ${snapshot.fromCurrencyCode} to ${snapshot.toCurrencyCode}: ${formatRate(snapshot.rate)}.`;
   } catch (error) {
     if (error instanceof Error) {
       return error.message;
     }
-    return "אירעה שגיאה בלתי צפויה בשליפת שער חליפין.";
+    return "Unexpected error while fetching exchange rate.";
   }
 }

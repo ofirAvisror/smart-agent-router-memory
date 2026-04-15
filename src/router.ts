@@ -54,10 +54,10 @@ function detectAmountCurrencyConversion(
   if (Number.isNaN(amount)) return null;
 
   const toCode = (raw: string): string | null => {
-    if (/usd|dollar|דולר/.test(raw)) return "USD";
-    if (/eur|euro|יורו|אירו/.test(raw)) return "EUR";
-    if (/gbp|pound|פאונד|ליש["']?ט/.test(raw)) return "GBP";
-    if (/ils|nis|שקל|שח|ש["']?ח/.test(raw)) return "ILS";
+    if (/usd|dollar/.test(raw)) return "USD";
+    if (/eur|euro/.test(raw)) return "EUR";
+    if (/gbp|pound/.test(raw)) return "GBP";
+    if (/ils|nis|shekel/.test(raw)) return "ILS";
     return null;
   };
 
@@ -66,7 +66,7 @@ function detectAmountCurrencyConversion(
 
   // Try to infer target currency from explicit "to/in" phrasing first.
   const targetByPhrase =
-    text.match(/(?:ל|ב|to|in)\s*(USD|EUR|GBP|ILS|dollar|euro|pound|שקל|דולר|יורו|אירו|פאונד|ש["']?ח)/i)?.[1] ??
+    text.match(/(?:to|in)\s*(USD|EUR|GBP|ILS|dollar|euro|pound|shekel|nis)/i)?.[1] ??
     "";
   const targetFromPhraseCode = toCode(targetByPhrase);
 
@@ -84,10 +84,10 @@ function detectAmountCurrencyConversion(
   }
 
   const secondaryMatches: Array<[RegExp, string]> = [
-    [/(dollar|דולר)/i, "USD"],
-    [/(euro|יורו|אירו)/i, "EUR"],
-    [/(pound|פאונד|ליש["']?ט)/i, "GBP"],
-    [/(שקל|שח|ש["']?ח)/i, "ILS"]
+    [/(dollar)/i, "USD"],
+    [/(euro)/i, "EUR"],
+    [/(pound)/i, "GBP"],
+    [/(shekel|nis)/i, "ILS"]
   ];
   for (const [re, code] of secondaryMatches) {
     if (code !== from && re.test(text)) {
@@ -213,7 +213,7 @@ async function executeToolCall(
         return {
           tool: "getWeather",
           args,
-          text: `${snapshot.city}: ${snapshot.temperatureC} מעלות, ${snapshot.description}.`,
+          text: `${snapshot.city}: ${snapshot.temperatureC}C, ${snapshot.description}.`,
           numericValue: snapshot.temperatureC,
           data: {
             city: snapshot.city,
@@ -232,7 +232,7 @@ async function executeToolCall(
         return {
           tool: "calculateMath",
           args,
-          text: `תוצאת החישוב היא: ${value}`,
+          text: `The result is: ${value}`,
           numericValue: value,
           data: { expression }
         };
@@ -248,7 +248,7 @@ async function executeToolCall(
         return {
           tool: "getExchangeRate",
           args,
-          text: `שער ההמרה מ-${snapshot.fromCurrencyCode} ל-${snapshot.toCurrencyCode} הוא ${snapshot.rate}.`,
+          text: `Exchange rate from ${snapshot.fromCurrencyCode} to ${snapshot.toCurrencyCode}: ${snapshot.rate}.`,
           numericValue: snapshot.rate,
           data: {
             fromCurrencyCode: snapshot.fromCurrencyCode,
@@ -278,21 +278,21 @@ async function executeToolCall(
 function deriveDeterministicHint(userInput: string, results: ToolExecutionResult[]): string {
   const lower = userInput.toLowerCase();
 
-  if (lower.includes("100") && (lower.includes("dollar") || lower.includes("דולר"))) {
+  if (lower.includes("100") && lower.includes("dollar")) {
     const rate = results.find((r) => r.tool === "getExchangeRate")?.numericValue;
     if (typeof rate === "number") {
-      return `חישוב עזר: 100 * ${rate} = ${100 * rate}`;
+      return `Helper math: 100 * ${rate} = ${100 * rate}`;
     }
   }
 
-  if (userInput.includes("פי כמה")) {
+  if (lower.includes("how many times")) {
     const temperatures = results
       .filter((r) => r.tool === "getWeather")
       .map((r) => r.data?.temperatureC)
       .filter((v): v is number => typeof v === "number");
     if (temperatures.length >= 2 && temperatures[1] !== 0) {
       const ratio = temperatures[0] / temperatures[1];
-      return `חישוב עזר: ${temperatures[0]} / ${temperatures[1]} = ${ratio.toFixed(2)}`;
+      return `Helper math: ${temperatures[0]} / ${temperatures[1]} = ${ratio.toFixed(2)}`;
     }
   }
 
@@ -305,7 +305,7 @@ async function summarizeToolResults(
   results: ToolExecutionResult[]
 ): Promise<string> {
   if (!process.env.OPENAI_API_KEY) {
-    return results[results.length - 1]?.text ?? "לא התקבלה תשובה.";
+    return results[results.length - 1]?.text ?? "No response generated.";
   }
 
   const hints = deriveDeterministicHint(userInput, results);
@@ -319,21 +319,21 @@ async function summarizeToolResults(
       {
         role: "system",
         content:
-          "אתה מסכם תוצאות כלים. ענה בעברית בקצרה ובדיוק, ורק לפי התוצאות שסופקו."
+          "You summarize tool outputs. Reply briefly in English and rely only on the provided results."
       },
       ...history.map((m) => ({ role: m.role, content: m.content })),
       {
         role: "user",
         content:
-          `שאלת המשתמש: ${userInput}\n\n` +
-          `תוצאות כלים:\n${toolOutput}\n\n` +
+          `User request: ${userInput}\n\n` +
+          `Tool outputs:\n${toolOutput}\n\n` +
           (hints ? `${hints}\n\n` : "") +
-          "נסח תשובה סופית קצרה למשתמש."
+          "Write a short final answer for the user."
       }
     ]
   });
 
-  return response.output_text?.trim() ?? results[results.length - 1]?.text ?? "לא התקבלה תשובה.";
+  return response.output_text?.trim() ?? results[results.length - 1]?.text ?? "No response generated.";
 }
 
 export async function routeRequest(

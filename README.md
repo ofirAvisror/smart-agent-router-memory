@@ -37,14 +37,14 @@ CLI project built with Bun + TypeScript that includes:
 ## Required Assignment Scenarios
 Use these prompts to validate the submission:
 - Single tool calls:
-  - `כמה חם בתל אביב?`
-  - `כמה זה דולר בשקלים?`
-  - `כמה זה 150 ועוד 20?`
+  - `How warm is it in Tel Aviv?`
+  - `How much is one dollar in ILS?`
+  - `What is 150 plus 20?`
 - Multi-tool calls:
-  - `כמה Euro אפשר לקנות ב-100 דולר?`
-  - `פי כמה מזג האוויר חם בדובאי מאשר בשטוקהולם?`
+  - `How many euros can I buy with 100 dollars?`
+  - `How many times is Dubai warmer than Stockholm?`
 - General chat fallback:
-  - `תן לי רעיון לפרויקט קטן לסופ"ש`
+  - `Give me an idea for a small weekend project`
 - Persistence checks:
-  - restart app and verify `ברוך שובך`
+  - restart app and verify `Welcome back`
   - run `/reset`, restart, verify fresh session

@@ -4,47 +4,47 @@ import { loadHistory, resetHistory, saveHistory } from "./storage/history";
 import type { Message } from "./types";
 
 const helpText = `
-פקודות:
-- /reset  : איפוס זיכרון ומחיקת history.json
-- /exit   : יציאה מהתוכנית
+Commands:
+- /reset  : reset memory and delete history.json
+- /exit   : save and exit
 `.trim();
 
 const { history: loadedHistory, welcomeBack } = await loadHistory();
 const history: Message[] = [...loadedHistory];
 
 if (welcomeBack && history.length > 0) {
-  console.log("ברוך שובך! טענתי את היסטוריית השיחה הקודמת.");
+  console.log("Welcome back! Loaded your previous chat history.");
 } else {
-  console.log("ברוך הבא! נתחיל שיחה חדשה.");
+  console.log("Welcome! Starting a new chat session.");
 }
 
 console.log(helpText);
 
 while (true) {
-  const userInput = prompt("\nאתה: ");
+  const userInput = prompt("\nYou: ");
   if (!userInput) {
     continue;
   }
 
   const trimmed = userInput
     .trim()
-    .replace(/^(אתה|את|את\/ה)\s*:\s*/u, "");
+    .replace(/^(you)\s*:\s*/iu, "");
 
   if (trimmed === "/exit") {
     await saveHistory(history);
-    console.log("להתראות! ההיסטוריה נשמרה.");
+    console.log("Goodbye! History was saved.");
     break;
   }
 
   if (trimmed === "/reset") {
     await resetHistory();
     history.length = 0;
-    console.log("הזיכרון אופס. התחלנו שיחה חדשה.");
+    console.log("Memory reset. Started a clean chat.");
     continue;
   }
 
   const { answer, decision } = await routeRequest(trimmed, history);
-  console.log(`בוט (${decision.primaryTool}/${decision.strategy}): ${answer}`);
+  console.log(`Bot (${decision.primaryTool}/${decision.strategy}): ${answer}`);
 
   history.push({ role: "user", content: trimmed });
   history.push({ role: "assistant", content: answer });
