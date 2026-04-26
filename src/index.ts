@@ -1,5 +1,6 @@
 import "dotenv/config";
-import { routeRequest } from "./router";
+
+import { runTurn } from "./orchestrator";
 import { loadHistory, resetHistory, saveHistory } from "./storage/history";
 import type { Message } from "./types";
 
@@ -26,9 +27,8 @@ while (true) {
     continue;
   }
 
-  const trimmed = userInput
-    .trim()
-    .replace(/^(you)\s*:\s*/iu, "");
+  const trimmed = userInput.trim().replace(/^(you)\s*:\s*/iu, "");
+  if (!trimmed) continue;
 
   if (trimmed === "/exit") {
     await saveHistory(history);
@@ -43,10 +43,36 @@ while (true) {
     continue;
   }
 
-  const { answer, decision } = await routeRequest(trimmed, history);
-  console.log(`Bot (${decision.primaryTool}/${decision.strategy}): ${answer}`);
+  const traceLines: string[] = [];
+  const trace = { log: (line: string) => traceLines.push(line) };
 
-  history.push({ role: "user", content: trimmed });
-  history.push({ role: "assistant", content: answer });
-  await saveHistory(history);
+  try {
+    const result = await runTurn(trimmed, history, { trace });
+    const tag = result.blocked
+      ? "BLOCKED"
+      : `${result.finalAgentName}` +
+        (result.routerDecision
+          ? ` <- intent=${result.routerDecision.intent} (conf=${result.routerDecision.confidence.toFixed(2)})`
+          : "");
+    console.log(`Bot [${tag}]: ${result.answer}`);
+
+    if (traceLines.length > 0) {
+      for (const line of traceLines) {
+        console.log(`    ${line}`);
+      }
+    }
+
+    history.push({ role: "user", content: trimmed });
+    history.push({ role: "assistant", content: result.answer });
+    await saveHistory(history);
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unexpected error.";
+    console.log(`Bot [ERROR]: ${message}`);
+    if (traceLines.length > 0) {
+      for (const line of traceLines) {
+        console.log(`    ${line}`);
+      }
+    }
+  }
 }

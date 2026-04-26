@@ -5,60 +5,31 @@ export interface Message {
   content: string;
 }
 
-export type ToolName =
+export type RouterIntent =
   | "getWeather"
   | "calculateMath"
   | "getExchangeRate"
   | "generalChat";
 
-export interface ToolArgs {
-  city?: string;
-  expression?: string;
-  currencyCode?: string;
-  fromCurrencyCode?: string;
-  toCurrencyCode?: string;
-  input?: string;
+export interface RouterParameters {
+  city?: string | null;
+  fromCurrencyCode?: string | null;
+  toCurrencyCode?: string | null;
+  amount?: number | null;
+  expression?: string | null;
+  problem?: string | null;
+  topic?: string | null;
 }
 
-export interface ToolCall {
-  tool: ToolName;
-  args: ToolArgs;
+export interface RouterDecision {
+  intent: RouterIntent;
+  parameters: RouterParameters;
+  confidence: number;
 }
 
-export interface PlannerDecision {
-  steps: ToolCall[];
-}
-
-export interface ToolExecutionResult {
-  tool: ToolName;
-  args: ToolArgs;
-  text: string;
-  numericValue?: number;
-  data?: {
-    city?: string;
-    temperatureC?: number;
-    description?: string;
-    fromCurrencyCode?: string;
-    toCurrencyCode?: string;
-    rate?: number;
-    expression?: string;
-  };
-}
-
-export interface RouteDecision {
-  strategy: "single" | "multi";
-  steps: ToolCall[];
-  results: ToolExecutionResult[];
-  primaryTool: ToolName;
-}
-
-export interface LegacyRouteDecision {
-  intent: ToolName;
-  params: {
-    city?: string;
-    expression?: string;
-    currencyCode?: string;
-    fromCurrencyCode?: string;
-    toCurrencyCode?: string;
-  };
+export interface TurnResult {
+  answer: string;
+  routerDecision: RouterDecision | null;
+  finalAgentName: string;
+  blocked: boolean;
 }
